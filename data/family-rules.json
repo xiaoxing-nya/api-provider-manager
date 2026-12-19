@@ -376,7 +376,7 @@
       "input": ["text", "image"],
       "efforts": ["off", "low", "medium", "high", "xhigh"],
       "allowOff": true,
-      "notes": "The google-generative-ai adapter clamps efforts to minimal/low/medium/high; xhigh is only a hint for OpenAI-compatible Gemini relays."
+      "notes": "The google-generative-ai adapter clamps efforts to minimal/low/medium/high/xhigh."
     },
     {
       "id": "gemini-4",
@@ -388,7 +388,7 @@
       "input": ["text", "image"],
       "efforts": ["off", "minimal", "low", "medium", "high"],
       "allowOff": true,
-      "notes": "The google-generative-ai adapter clamps efforts to minimal/low/medium/high."
+      "notes": "The google-generative-ai adapter clamps efforts to minimal/low/medium/high/xhigh."
     },
     {
       "id": "gemini-3",
@@ -400,7 +400,7 @@
       "input": ["text", "image"],
       "efforts": ["off", "minimal", "low", "medium", "high"],
       "allowOff": true,
-      "notes": "The google-generative-ai adapter clamps efforts to minimal/low/medium/high."
+      "notes": "The google-generative-ai adapter clamps efforts to minimal/low/medium/high/xhigh."
     },
     {
       "id": "gemini-2-5",
@@ -412,7 +412,7 @@
       "input": ["text", "image"],
       "efforts": ["off", "minimal", "low", "medium", "high"],
       "allowOff": true,
-      "notes": "The google-generative-ai adapter clamps efforts to minimal/low/medium/high."
+      "notes": "The google-generative-ai adapter clamps efforts to minimal/low/medium/high/xhigh."
     },
     {
       "id": "gemini-2-0",
@@ -424,7 +424,7 @@
       "input": ["text", "image"],
       "efforts": ["off", "minimal", "low", "medium", "high"],
       "allowOff": true,
-      "notes": "The google-generative-ai adapter clamps efforts to minimal/low/medium/high."
+      "notes": "The google-generative-ai adapter clamps efforts to minimal/low/medium/high/xhigh."
     },
     {
       "id": "gemini-general",
@@ -436,7 +436,7 @@
       "input": ["text", "image"],
       "efforts": ["off", "minimal", "low", "medium", "high"],
       "allowOff": true,
-      "notes": "Fallback for Gemini ids outside the enumerated generations; the google-generative-ai adapter clamps efforts to minimal/low/medium/high."
+      "notes": "Fallback for Gemini ids outside the enumerated generations; the google-generative-ai adapter clamps efforts to minimal/low/medium/high/xhigh."
     },
     {
       "id": "gemma-general",

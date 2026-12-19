@@ -708,6 +708,11 @@ test('pure helpers unwrap both envelopes, format counts, and split model id batc
   assert.deepEqual(enumPayload.compat, { maxTokensField: 'max_tokens' })
   assert.deepEqual(enumPayload.invalid, ['thinkingFormat'])
   assert.deepEqual(helpers.buildCompatPayload({ supportsStore: 'false' }, 'google-generative-ai'), { compat: {}, invalid: [] })
+  assert.deepEqual(helpers.buildCompatPayload({ supportsStrictMode: 'true' }, 'google-generative-ai'), { compat: { supportsStrictMode: true }, invalid: [] })
+  assert.deepEqual(helpers.buildCompatPayload({ promptCacheKeyMode: 'auto', requiresToolsWithToolHistory: 'true' }, 'openai-completions'), {
+    compat: { promptCacheKeyMode: 'auto', requiresToolsWithToolHistory: true },
+    invalid: [],
+  })
   assert.equal(helpers.countCompatOverrides({ supportsStore: 'false', supportsDeveloperRole: '' }), 1)
   assert.equal(helpers.countCompatOverrides(null), 0)
   assert.equal(helpers.formatCompatFields({ supportsStore: false, maxTokensField: 'max_tokens' }), 'supportsStore=false, maxTokensField=max_tokens')
@@ -760,6 +765,7 @@ test('pure helpers derive conflict-free provider ids from names, urls, and fallb
   assert.equal(helpers.checkProviderIdDraft('Bad Id').key, 'id.invalid')
   assert.equal(helpers.checkProviderIdDraft('').ok, false)
   assert.equal(helpers.checkProviderIdDraft('anthropic').key, 'id.reservedBuiltin')
+  assert.equal(helpers.checkProviderIdDraft('qwen-token-plan-individual-cn').key, 'id.reservedBuiltin')
   assert.equal(helpers.checkProviderIdDraft('deepseek-official').key, 'id.reservedNative')
 
   assert.equal(helpers.hostOfUrl('https://cpa.luoli.my/v1'), 'cpa.luoli.my')
@@ -813,7 +819,7 @@ test('reasoning drafts keep off: null, seed protocol defaults, and map blank val
   assert.equal(helpers.buildReasoningEfforts({ reasoning: false, efforts: { high: 'high' } }, 'openai-completions'), false, 'a non-reasoning model stays false')
   assert.equal(helpers.buildReasoningEfforts({ reasoning: true, efforts: { off: null } }, 'openai-completions'), undefined, 'off alone is not a checked level')
   assert.equal(helpers.buildReasoningEfforts({ reasoning: true, efforts: {} }, 'openai-completions'), undefined)
-  assert.deepEqual(plain(helpers.buildReasoningEfforts({ reasoning: true, efforts: { minimal: 'minimal' } }, 'google-generative-ai')), { minimal: 'minimal' })
+  assert.deepEqual(plain(helpers.buildReasoningEfforts({ reasoning: true, efforts: { minimal: 'minimal', xhigh: 'xhigh' } }, 'google-generative-ai')), { minimal: 'minimal', xhigh: 'xhigh' })
   assert.deepEqual(plain(helpers.defaultReasoningEfforts('openai-completions')), { off: null, low: 'low', medium: 'medium', high: 'high' })
   assert.deepEqual(plain(helpers.defaultReasoningEfforts('google-generative-ai')), { minimal: 'minimal', low: 'low', medium: 'medium', high: 'high' })
   assert.deepEqual(plain(helpers.effortMapToDraft({ off: null, high: 'high', ignored: 3 })), { off: null, high: 'high' })
@@ -1823,8 +1829,8 @@ test('advanced settings expose a validated id, headers, keyed compat, and a prob
   })
   // Every Chat Completions compat field is keyed by its schema name.
   const compatFields = findElements(tree, node => typeof node.props?.key === 'string' && node.props.key.startsWith('compat-'))
-  assert.equal(compatFields.length, 19, 'every Chat Completions compat field carries a key')
-  assert.equal(new Set(compatFields.map(field => field.props.key)).size, 19, 'the compat keys are unique')
+  assert.equal(compatFields.length, 22, 'every Chat Completions compat field carries a key')
+  assert.equal(new Set(compatFields.map(field => field.props.key)).size, 22, 'the compat keys are unique')
   assert.match(uiText(tree), /supportsDeveloperRole/u)
 
   // The provider id editor reports its verdict before any Host call.

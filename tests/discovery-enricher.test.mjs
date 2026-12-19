@@ -1026,11 +1026,12 @@ describe('enrichModel protocol-aware reasoning and compat', () => {
       offlineCatalog: EMPTY_CATALOG,
       familyRules: rules,
     })
-    assert.deepEqual(result.profile.reasoningEfforts, { low: 'low', medium: 'medium', high: 'high' })
+    assert.deepEqual(result.profile.reasoningEfforts, { low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh' })
     assert.equal(result.provenance.reasoningEfforts, 'heuristic')
     const warning = result.warnings.find(entry => entry.code === 'reasoning-efforts-clamped')
     assert.ok(warning, 'expected a clamping warning')
-    for (const level of ['off', 'xhigh', 'max']) assert.ok(warning.levels.includes(level))
+    for (const level of ['off', 'max']) assert.ok(warning.levels.includes(level))
+    assert.equal(warning.levels.includes('xhigh'), false)
   })
 
   test('DeepSeek rules add the deepseek thinking format and replayed reasoning content', () => {

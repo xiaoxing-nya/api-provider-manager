@@ -26,6 +26,7 @@ import {
   GEMINI_THINKING_LEVELS,
   MAX_TOKENS_FIELDS,
   MODALITIES,
+  PROMPT_CACHE_KEY_MODES,
   SUPPORTED_PROTOCOLS,
   SUPPORTED_THINKING_FORMATS,
   THINKING_LEVELS,
@@ -79,6 +80,7 @@ const EXPECTED_BUILTIN_PROVIDERS = [
   'qwen-token-plan',
   'qwen-token-plan-cn',
   'qwen-token-plan-individual',
+  'qwen-token-plan-individual-cn',
   'radius',
   'together',
   'vercel-ai-gateway',
@@ -102,6 +104,8 @@ const EXPECTED_COMPAT_FIELDS = {
     'maxTokensField',
     'requiresToolResultName',
     'requiresAssistantAfterToolResult',
+    'requiresNonNullAssistantContent',
+    'requiresToolsWithToolHistory',
     'requiresThinkingAsText',
     'requiresReasoningContentOnAssistantMessages',
     'thinkingFormat',
@@ -112,12 +116,14 @@ const EXPECTED_COMPAT_FIELDS = {
     'vllmPriority',
     'supportsStrictMode',
     'cacheControlFormat',
+    'promptCacheKeyMode',
     'supportsLongCacheRetention',
   ],
   'openai-responses': [
     'supportsDeveloperRole',
     'supportsMaxOutputTokens',
     'supportsStrictMode',
+    'promptCacheKeyMode',
     'supportsLongCacheRetention',
   ],
   'anthropic-messages': [
@@ -128,8 +134,11 @@ const EXPECTED_COMPAT_FIELDS = {
     'forceAdaptiveThinking',
     'allowEmptySignature',
     'supportsStrictTools',
+    'supportsMessageThreads',
+    'supportsMidConvoSystemMessages',
+    'supportsMidConvoToolChanges',
   ],
-  'google-generative-ai': [],
+  'google-generative-ai': ['supportsStrictMode'],
 }
 
 /** Vendor groups `deriveVendorGroup` may return. */
@@ -231,7 +240,7 @@ test('reserved: native and built-in namespaces are exact', () => {
     'llm-deepseek-account',
     'typesafe',
   ])
-  assert.equal(BUILTIN_PI_AI_PROVIDERS.size, 41)
+  assert.equal(BUILTIN_PI_AI_PROVIDERS.size, 42)
   assert.deepEqual([...BUILTIN_PI_AI_PROVIDERS].sort(), [...EXPECTED_BUILTIN_PROVIDERS].sort())
   assert.ok(!BUILTIN_PI_AI_PROVIDERS.has('typesafe'))
 })
@@ -292,7 +301,7 @@ test('reserved: validateCustomProviderId rejects malformed ids', () => {
 
 test('reserved: validateCustomProviderId rejects every reserved id', () => {
   const reserved = [...NATIVE_DSH_PROVIDERS, ...BUILTIN_PI_AI_PROVIDERS]
-  assert.equal(reserved.length, 46)
+  assert.equal(reserved.length, 47)
   for (const id of reserved) assertThrowsCode(() => validateCustomProviderId(id), 'reserved-native-provider', id)
   assertThrowsCode(
     () => validateCustomProviderId('legacy-relay', [{ provider: 'legacy-relay', declared: false }]),
@@ -319,7 +328,7 @@ test('reserved: validateCredentialRef accepts environment names only', () => {
   }
 })
 
-test('presets: schema constants match dsh-llm-pi-ai 0.2.2-rc.3', () => {
+test('presets: schema constants match dsh-llm-pi-ai 0.3.0-rc.4', () => {
   assert.deepEqual([...SUPPORTED_PROTOCOLS], [
     'openai-completions',
     'openai-responses',
@@ -327,7 +336,7 @@ test('presets: schema constants match dsh-llm-pi-ai 0.2.2-rc.3', () => {
     'google-generative-ai',
   ])
   assert.deepEqual([...THINKING_LEVELS], ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'])
-  assert.deepEqual([...GEMINI_THINKING_LEVELS], ['minimal', 'low', 'medium', 'high'])
+  assert.deepEqual([...GEMINI_THINKING_LEVELS], ['minimal', 'low', 'medium', 'high', 'xhigh'])
   assert.deepEqual([...SUPPORTED_THINKING_FORMATS], [
     'openai',
     'deepseek',
@@ -348,6 +357,7 @@ test('presets: schema constants match dsh-llm-pi-ai 0.2.2-rc.3', () => {
     'thinking_budget_tokens',
   ])
   assert.deepEqual([...CACHE_CONTROL_FORMATS], ['anthropic'])
+  assert.deepEqual([...PROMPT_CACHE_KEY_MODES], ['auto', 'enabled', 'disabled'])
   assert.deepEqual([...MODALITIES], ['text', 'image'])
 })
 
@@ -442,6 +452,18 @@ test('presets: filterCompatForApi keeps only fields the protocol takes', () => {
     { chatTemplateKwargs: { enable_thinking: true } },
   )
   assert.deepEqual(filterCompatForApi({ supportsStore: false }, 'google-generative-ai'), {})
+  assert.deepEqual(
+    filterCompatForApi({ supportsStore: false, supportsStrictMode: true }, 'google-generative-ai'),
+    { supportsStrictMode: true },
+  )
+  assert.deepEqual(
+    filterCompatForApi({ promptCacheKeyMode: 'enabled', supportsStore: false }, 'openai-responses'),
+    { promptCacheKeyMode: 'enabled' },
+  )
+  assert.deepEqual(
+    filterCompatForApi({ supportsMessageThreads: false, supportsMidConvoSystemMessages: true, supportsMidConvoToolChanges: false }, 'anthropic-messages'),
+    { supportsMessageThreads: false, supportsMidConvoSystemMessages: true, supportsMidConvoToolChanges: false },
+  )
   assert.deepEqual(filterCompatForApi({ supportsStore: false }, 'not-a-protocol'), {})
   assert.deepEqual(filterCompatForApi(null, 'openai-completions'), {})
 
@@ -476,13 +498,14 @@ test('presets: normalizeReasoningEffortsForApi handles false, empty, and invalid
 test('presets: normalizeReasoningEffortsForApi clamps Gemini levels', () => {
   assert.deepEqual(
     normalizeReasoningEffortsForApi(
-      { off: null, minimal: 'minimal', low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh' },
+      { off: null, minimal: 'minimal', low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh', max: 'max' },
       'google-generative-ai',
     ),
-    { minimal: 'minimal', low: 'low', medium: 'medium', high: 'high' },
+    { minimal: 'minimal', low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh' },
   )
   assert.equal(normalizeReasoningEffortsForApi({ off: null }, 'google-generative-ai'), undefined)
-  assert.equal(normalizeReasoningEffortsForApi({ xhigh: 'xhigh' }, 'google-generative-ai'), undefined)
+  assert.equal(normalizeReasoningEffortsForApi({ max: 'max' }, 'google-generative-ai'), undefined)
+  assert.deepEqual(normalizeReasoningEffortsForApi({ xhigh: 'xhigh' }, 'google-generative-ai'), { xhigh: 'xhigh' })
   assert.deepEqual(
     normalizeReasoningEffortsForApi({ minimal: '', low: 'low' }, 'google-generative-ai'),
     { low: 'low' },
@@ -503,8 +526,16 @@ test('presets: validateModelProfile accepts a complete model', () => {
   assert.equal(validateModelProfile({ id: 'bare-model' }, 'anthropic-messages').id, 'bare-model')
   assert.equal(validateModelProfile({ id: 'no-reasoning', reasoningEfforts: false }, 'openai-completions').id, 'no-reasoning')
   assert.equal(
-    validateModelProfile({ id: 'gemini-model', reasoningEfforts: { minimal: 'minimal', low: 'low' } }, 'google-generative-ai').id,
+    validateModelProfile({ id: 'gemini-model', reasoningEfforts: { minimal: 'minimal', low: 'low', xhigh: 'xhigh' }, compat: { supportsStrictMode: true } }, 'google-generative-ai').id,
     'gemini-model',
+  )
+  assert.equal(
+    validateModelProfile({ id: 'completions-new', compat: { requiresNonNullAssistantContent: true, requiresToolsWithToolHistory: true, promptCacheKeyMode: 'disabled' } }, 'openai-completions').id,
+    'completions-new',
+  )
+  assert.equal(
+    validateModelProfile({ id: 'anthropic-new', compat: { supportsMessageThreads: false, supportsMidConvoSystemMessages: true, supportsMidConvoToolChanges: true } }, 'anthropic-messages').id,
+    'anthropic-new',
   )
   assert.equal(validateModelProfile({ id: 'compat-empty', compat: {} }, 'google-generative-ai').id, 'compat-empty')
   assert.equal(validateModelProfile({ id: 'priority', compat: { vllmPriority: 5 } }, 'openai-completions').id, 'priority')
@@ -555,7 +586,7 @@ test('presets: validateModelProfile rejects invalid reasoningEfforts', () => {
       JSON.stringify(reasoningEfforts),
     )
   }
-  for (const reasoningEfforts of [{ off: null }, { minimal: '' }, { xhigh: 'xhigh' }, { turbo: 'x' }]) {
+  for (const reasoningEfforts of [{ off: null }, { minimal: '' }, { max: 'max' }, { turbo: 'x' }]) {
     assertThrowsCode(
       () => validateModelProfile({ id: 'model', reasoningEfforts }, 'google-generative-ai'),
       'invalid-model-profile',
@@ -573,6 +604,8 @@ test('presets: validateModelProfile rejects invalid compat', () => {
     ['openai-completions', { thinkingFormat: 'bogus' }],
     ['openai-completions', { thinkingTokenBudgetField: 'bogus' }],
     ['openai-completions', { cacheControlFormat: 'bogus' }],
+    ['openai-completions', { promptCacheKeyMode: 'bogus' }],
+    ['openai-responses', { promptCacheKeyMode: 'bogus' }],
     ['openai-completions', { chatTemplateKwargs: 'nope' }],
     ['openai-completions', { vllmPriority: 'high' }],
     ['anthropic-messages', { supportsStore: false }],

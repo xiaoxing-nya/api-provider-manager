@@ -872,6 +872,8 @@ describe('custom provider onboarding', () => {
       ...SEEDED_PROFILE,
       headers: { 'x-routing': 'eu' },
       transport: 'sse',
+      requestImageBudgetCount: 16,
+      requestImageMaxDimension: 1536,
     })
     harness.credentialStore.set('SEEDED_API_KEY', 'sk-seeded-value-9999')
     const service = await createService(harness)
@@ -888,6 +890,8 @@ describe('custom provider onboarding', () => {
       assert.equal(profile.apiKeyEnv, 'SEEDED_API_KEY')
       assert.deepEqual(profile.headers, { 'x-routing': 'eu' })
       assert.equal(profile.transport, 'sse')
+      assert.equal(profile.requestImageBudgetCount, 16)
+      assert.equal(profile.requestImageMaxDimension, 1536)
 
       const removed = await service.upsertProvider({ provider: 'relay-one', removeCredential: true })
       assert.equal(removed.ok, true)

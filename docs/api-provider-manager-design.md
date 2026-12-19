@@ -27,7 +27,7 @@
 | `tests/` | 隔离行为与契约测试 |
 | `scripts/` | 包契约、离线数据、图标与文档链接检查 |
 
-Host 仅使用 Node 内置模块。React 与 Web 侧服务由 DSH 模块表提供；没有 npm 运行依赖或独立 Web 服务。兼容声明面向 DSH `>=0.2.2-rc.1 <0.3.0-0`，pi-ai 常量按 `@deepseek-ai/dsh-llm-pi-ai` `0.2.2-rc.3` 核对；这不是对未测试版本的实机认证。
+Host 仅使用 Node 内置模块。React 与 Web 侧服务由 DSH 模块表提供；没有 npm 运行依赖或独立 Web 服务。兼容声明面向 DSH `^0.3.0-rc.4`，pi-ai 常量按 `@deepseek-ai/dsh-llm-pi-ai` `0.3.0-rc.4` 核对；这不是对未测试版本的实机认证。
 
 声明式 Host 依赖只有 `tools`。`settings`、`configEditor`、`credentials`、`llm`、`agentDefaultModel`、`launchEnvironment` 和 `profileContext` 按需读取；缺失能力通过状态或错误明确显示，不缓存为永久不可用。
 
@@ -46,7 +46,7 @@ Cherry Studio 的模型元数据实践把“用户改过的字段”和“可再
 ### 2.2 oh-my-pi / pi-ai：目录、compat 与空缓存保护
 
 - `omp-yaml` 导入按 oh-my-pi 的模型声明归一化，缺省容量使用 128000 上下文 / 16384 输出上限，与运行时保守默认一致。
-- `compat` 常量按 pi-ai 0.2.2-rc.3 的 schema 镜像，并按协议过滤；不属于当前协议的字段被拒绝，避免把 A 协议的开关写到 B 协议上。
+- `compat` 常量按 pi-ai 0.3.0-rc.4（`@earendil-works/pi-ai` 1.9.0）的 schema 镜像，并按协议过滤；不属于当前协议的字段被拒绝，避免把 A 协议的开关写到 B 协议上。
 - 注册表缓存采用离线优先：包内目录保证无网络可用；在线刷新失败、返回空列表或解析失败时保留已有快照，不用“空结果”覆盖可用缓存，这与 pi-ai 目录在空响应下保护既有路由的思路一致。
 
 ### 2.3 Magpie：来源可解释与 `allowOff` 分离
@@ -59,7 +59,7 @@ Cherry Studio 的模型元数据实践把“用户改过的字段”和“可再
 
 不复制 `LlmAdapter`、不直接写 profile 文件、不代理模型请求、不把内置目录供应商改造成自定义路由、不把探测建议自动写入配置、不在导出中保留任何密钥或敏感头。安全边界优先于“一步到位”的自动化。
 
-## 3. DSH 0.2.2-rc.3 集成架构
+## 3. DSH 0.3.0-rc.4 集成架构
 
 插件把 DSH 的既有配置与凭据能力当作唯一事实源，自身只编排：
 
@@ -81,7 +81,7 @@ Cherry Studio 的模型元数据实践把“用户改过的字段”和“可再
 | 类别 | 成员 | 处理 |
 |---|---|---|
 | DSH 原生 | `deepseek-official`、`deepseek-account`、`llm-deepseek`、`llm-deepseek-account`、`typesafe` | 保存、导入、同步均拒绝 |
-| 内置 pi-ai 目录 | 41 个，见 [lib/reserved.js](<../lib/reserved.js>) | 保存、导入、同步均拒绝，提示按名称启用内置路由 |
+| 内置 pi-ai 目录 | 42 个，见 [lib/reserved.js](<../lib/reserved.js>) | 保存、导入、同步均拒绝，提示按名称启用内置路由 |
 | 配置提供但未声明 | `llm.listConfigurableProviders()` 中 `declared !== true` 的条目 | 视为已可用，拒绝自定义路由顶替 |
 
 `validateCustomProviderId` 先校验 `^[a-z][a-z0-9-]{0,63}$`，再查保留集；命中返回 `reserved-native-provider` 并带 `category`。读取配置时 `classifyProviders` 把保留路由归入 `reservedProviders` 只读展示，绝不修改。凭据引用必须是合法的环境变量名；未显式提供时按 provider ID 派生。

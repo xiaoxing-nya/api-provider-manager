@@ -55,13 +55,15 @@ window.__ModuleLoader__.load({
     /** Selectable reasoning levels, in pi-ai escalation order. */
     const THINKING_LEVELS = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']
     /** Reasoning levels the Gemini API accepts. */
-    const GEMINI_THINKING_LEVELS = ['minimal', 'low', 'medium', 'high']
+    const GEMINI_THINKING_LEVELS = ['minimal', 'low', 'medium', 'high', 'xhigh']
     /** Output-cap field spellings pi-ai accepts. */
     const MAX_TOKENS_FIELDS = ['max_completion_tokens', 'max_tokens']
     /** Reasoning-budget field spellings pi-ai accepts. */
     const THINKING_TOKEN_BUDGET_FIELDS = ['thinking_token_budget', 'thinking_budget', 'thinking_budget_tokens']
     /** Prompt-cache marker conventions pi-ai accepts. */
     const CACHE_CONTROL_FORMATS = ['anthropic']
+    /** Conditions under which pi-ai sends `prompt_cache_key`. */
+    const PROMPT_CACHE_KEY_MODES = ['auto', 'enabled', 'disabled']
     /** Reasoning-dispatch wire formats a profile may name. */
     const SUPPORTED_THINKING_FORMATS = [
       'openai', 'deepseek', 'openrouter', 'together', 'baseten', 'zai', 'qwen',
@@ -72,25 +74,31 @@ window.__ModuleLoader__.load({
       'openai-completions': [
         'supportsStore', 'supportsDeveloperRole', 'supportsReasoningEffort', 'supportsUsageInStreaming',
         'supportsFinishReason', 'maxTokensField', 'requiresToolResultName', 'requiresAssistantAfterToolResult',
-        'requiresThinkingAsText', 'requiresReasoningContentOnAssistantMessages', 'thinkingFormat',
-        'chatTemplateKwargs', 'chatTemplateArgs', 'supportsThinkingTokenBudget', 'thinkingTokenBudgetField',
-        'vllmPriority', 'supportsStrictMode', 'cacheControlFormat', 'supportsLongCacheRetention',
+        'requiresNonNullAssistantContent', 'requiresToolsWithToolHistory', 'requiresThinkingAsText',
+        'requiresReasoningContentOnAssistantMessages', 'thinkingFormat', 'chatTemplateKwargs', 'chatTemplateArgs',
+        'supportsThinkingTokenBudget', 'thinkingTokenBudgetField', 'vllmPriority', 'supportsStrictMode',
+        'cacheControlFormat', 'promptCacheKeyMode', 'supportsLongCacheRetention',
       ],
-      'openai-responses': ['supportsDeveloperRole', 'supportsMaxOutputTokens', 'supportsStrictMode', 'supportsLongCacheRetention'],
+      'openai-responses': [
+        'supportsDeveloperRole', 'supportsMaxOutputTokens', 'supportsStrictMode', 'promptCacheKeyMode',
+        'supportsLongCacheRetention',
+      ],
       'anthropic-messages': [
         'supportsEagerToolInputStreaming', 'supportsLongCacheRetention', 'supportsCacheControlOnTools',
         'supportsTemperature', 'forceAdaptiveThinking', 'allowEmptySignature', 'supportsStrictTools',
+        'supportsMessageThreads', 'supportsMidConvoSystemMessages', 'supportsMidConvoToolChanges',
       ],
-      'google-generative-ai': [],
+      'google-generative-ai': ['supportsStrictMode'],
     }
     /** Compat fields carrying a boolean switch. */
     const BOOLEAN_COMPAT_FIELDS = new Set([
       'supportsStore', 'supportsDeveloperRole', 'supportsReasoningEffort', 'supportsUsageInStreaming',
-      'supportsFinishReason', 'requiresToolResultName', 'requiresAssistantAfterToolResult', 'requiresThinkingAsText',
+      'supportsFinishReason', 'requiresToolResultName', 'requiresAssistantAfterToolResult',
+      'requiresNonNullAssistantContent', 'requiresToolsWithToolHistory', 'requiresThinkingAsText',
       'requiresReasoningContentOnAssistantMessages', 'supportsThinkingTokenBudget', 'supportsStrictMode',
       'supportsLongCacheRetention', 'supportsMaxOutputTokens', 'supportsEagerToolInputStreaming',
       'supportsCacheControlOnTools', 'supportsTemperature', 'forceAdaptiveThinking', 'allowEmptySignature',
-      'supportsStrictTools',
+      'supportsStrictTools', 'supportsMessageThreads', 'supportsMidConvoSystemMessages', 'supportsMidConvoToolChanges',
     ])
     /** Compat fields carrying one value from a closed set. */
     const ENUM_COMPAT_VALUES = {
@@ -98,6 +106,7 @@ window.__ModuleLoader__.load({
       thinkingFormat: SUPPORTED_THINKING_FORMATS,
       thinkingTokenBudgetField: THINKING_TOKEN_BUDGET_FIELDS,
       cacheControlFormat: CACHE_CONTROL_FORMATS,
+      promptCacheKeyMode: PROMPT_CACHE_KEY_MODES,
     }
     /** Compat fields carrying a request template dictionary. */
     const OBJECT_COMPAT_FIELDS = new Set(['chatTemplateKwargs', 'chatTemplateArgs'])
@@ -135,8 +144,9 @@ window.__ModuleLoader__.load({
       'cloudflare-workers-ai', 'deepseek', 'fireworks', 'github-copilot', 'google', 'google-vertex', 'groq',
       'huggingface', 'kimi-coding', 'meta', 'minimax', 'minimax-cn', 'mistral', 'moonshotai', 'moonshotai-cn',
       'nvidia', 'openai', 'openai-codex', 'opencode', 'opencode-go', 'openrouter', 'qwen-token-plan',
-      'qwen-token-plan-cn', 'qwen-token-plan-individual', 'radius', 'together', 'vercel-ai-gateway', 'xai',
-      'xiaomi', 'xiaomi-token-plan-ams', 'xiaomi-token-plan-cn', 'xiaomi-token-plan-sgp', 'zai', 'zai-coding-cn',
+      'qwen-token-plan-cn', 'qwen-token-plan-individual', 'qwen-token-plan-individual-cn', 'radius', 'together',
+      'vercel-ai-gateway', 'xai', 'xiaomi', 'xiaomi-token-plan-ams', 'xiaomi-token-plan-cn', 'xiaomi-token-plan-sgp',
+      'zai', 'zai-coding-cn',
     ]
     /** Provider count from which the list offers a search box. */
     const SEARCH_MIN_PROVIDERS = 6

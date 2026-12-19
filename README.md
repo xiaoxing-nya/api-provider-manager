@@ -8,7 +8,7 @@
 
 - 接入纯自定义路由：支持四种 pi-ai 协议，填写 baseURL、凭据引用和模型即可；内置网关预设提供保守默认值。
 - 五层模型元数据补全：手工稀疏覆盖（含上游参考模型绑定 `upstreamModel`）、端点扩展字段、在线注册表缓存、随包精选主流离线目录、族规则与保守默认值逐字段裁决，并返回每个字段的来源。
-- 协议兼容：按协议过滤的 26 个 `compat` 开关，处理 `supportsDeveloperRole`、`maxTokensField`、`thinkingFormat` 等差异；Gemini 思考档位收敛到其 API 接受的范围。
+- 协议兼容：按协议过滤的 32 个 `compat` 开关，处理 `supportsDeveloperRole`、`maxTokensField`、`thinkingFormat`、`promptCacheKeyMode`、`supportsMessageThreads`、`supportsStrictMode` 等差异；Gemini 思考档位收敛到其 API 接受的范围（`minimal / low / medium / high / xhigh`）。
 - 自动模型同步：通道默认按 `add-new` 自动同步——Host 启动后与之后每 6 小时在后台同步一次；设置页打开时只读取列表，不触发同步，也没有同步按钮或提示。可按通道改为 `mirror` 或关闭（`manual`）。冷却、singleflight、空响应与错误回退保证空列表或端点故障不会清掉已配置模型，用户排除的模型不会被同步加回。
 - 探测与审计：连通性、聊天、developer role、输出字段、reasoning、tools 六项检查，只返回建议 `compat`，不自动改写配置。
 - 导入与导出：支持本插件导出、oh-my-pi `models.yml`、Cherry Studio 导出与 DSH Cordis patch 四类格式；导入的明文密钥转入凭据服务，导出剥离密钥与敏感请求头。
@@ -37,7 +37,7 @@ dsh plugin --profile desktop add 'C:\path\to\api-provider-manager'
 自定义供应商 ID 必须匹配 `^[a-z][a-z0-9-]{0,63}$`：小写字母开头，只含小写字母、数字和连字符，最长 64 字符。以下命名空间永远保留，保存、导入和同步都会拒绝或跳过：
 
 - DSH 原生供应商 5 个：`deepseek-official`、`deepseek-account`、`llm-deepseek`、`llm-deepseek-account`、`typesafe`。
-- 内置 `pi-ai` 目录供应商 41 个，例如 `anthropic`、`openai`、`google`、`openrouter`、`deepseek`、`moonshotai`、`zai` 等；完整清单见 [lib/reserved.js](<lib/reserved.js>)。
+- 内置 `pi-ai` 目录供应商 42 个，例如 `anthropic`、`openai`、`google`、`openrouter`、`deepseek`、`moonshotai`、`zai` 等；完整清单见 [lib/reserved.js](<lib/reserved.js>)。
 - 当前 DSH 配置已经提供、但不是本部署自己声明的供应商条目：它们可以按名称直接使用，因此同样不允许被自定义路由顶替。
 
 需要内置目录里的供应商时，应在 DSH 配置中按名称启用，而不是在本插件里再声明一个同名自定义路由。供应商名称到凭据引用的默认映射为 `UPPER_SNAKE_CASE` 加 `_API_KEY`，例如 `my-relay` → `MY_RELAY_API_KEY`。
@@ -92,9 +92,9 @@ const batch = await manager.syncAllCustomProviders({ onlyAutoEnabled: true })
 
 支持四种 pi-ai 协议：`openai-completions`、`openai-responses`、`anthropic-messages`、`google-generative-ai`。保存的 baseURL 必须是绝对 http(s) URL，不能内嵌凭据、查询串或 fragment。
 
-`compat` 按协议过滤，跨四种协议共有 26 个不同开关。OpenAI Chat Completions 提供 19 个，包括 `supportsStore`、`supportsDeveloperRole`、`supportsReasoningEffort`、`maxTokensField`、`thinkingFormat`、`requiresReasoningContentOnAssistantMessages`、`supportsStrictMode` 等；OpenAI Responses 和 Anthropic Messages 各有自己的子集；Gemini 不接受 `compat`。不属于当前协议的字段会被拒绝，而不是静默丢弃。
+`compat` 按协议过滤，跨四种协议共有 32 个不同开关。OpenAI Chat Completions 提供 22 个，包括 `supportsStore`、`supportsDeveloperRole`、`supportsReasoningEffort`、`maxTokensField`、`requiresNonNullAssistantContent`、`requiresToolsWithToolHistory`、`thinkingFormat`、`requiresReasoningContentOnAssistantMessages`、`supportsStrictMode`、`promptCacheKeyMode` 等；OpenAI Responses 提供 5 个；Anthropic Messages 提供 10 个（含 `supportsMessageThreads`、`supportsMidConvoSystemMessages`、`supportsMidConvoToolChanges`）；Gemini 提供 `supportsStrictMode`。不属于当前协议的字段会被拒绝，而不是静默丢弃。
 
-思考档位以 pi-ai 顺序 `off / minimal / low / medium / high / xhigh / max` 表达；Gemini 只接受 `minimal / low / medium / high`，其余档位在归一化时丢弃。模型可用 `reasoningEfforts: false` 明确声明非思考模型，`allowOff` 单独表达“思考能否关闭”，两者不会被混为一谈。
+思考档位以 pi-ai 顺序 `off / minimal / low / medium / high / xhigh / max` 表达；Gemini 接受 `minimal / low / medium / high / xhigh`，其余档位在归一化时丢弃。模型可用 `reasoningEfforts: false` 明确声明非思考模型，`allowOff` 单独表达“思考能否关闭”，两者不会被混为一谈。
 
 发现请求的 baseURL 末尾可以带一个 `#`，表示按原样拼接协议路径（不再自动插入或去除 `/v1`）；它只是请求期标记，不能写入保存的 provider 配置。混合协议的聚合网关可在保存时传 `splitByProtocol: true`，插件按模型端点类型与模型族拆成 OpenAI、Responses、Anthropic、Gemini 路由，共享同一个凭据引用，并按协议追加 `-responses`、`-anthropic`、`-gemini` 后缀。
 
@@ -148,7 +148,7 @@ git status --short
 
 `npm run check` 执行 `node --check` 与包契约检查（清单、patch、exports、文件、locale、图标、数据目录、文档链接），`npm test` 逐个运行隔离测试文件。当前包含 311 项隔离测试（本机运行 309 项通过，2 项因 Windows 沙箱不提供符号链接而跳过），覆盖规则与保留边界、存储/探测/导入、发现与五层补全、注册表缓存、服务与全部工具动作，以及 Client 注册契约——后者锁定注册/字典/无障碍约束与两级交互契约：一级页的列表、搜索、空状态、行内删除确认与默认折叠的「模型匹配与导入导出」（未匹配模型上游绑定、模型知识库刷新与仅离线模式、配置导入导出）；二级页的新建/编辑共用表单、名称与地址自动推导通道标识、模型信息自动匹配开关（开/关时手填与获取添加及 `autoEnrich` 保存行为）、批量手填、从 API 获取后的筛选/单点/批量添加、已配置模型多选与批量操作（批量匹配、编辑态批量允许子代理、批量移除）、单模型细化（显示名、上下文、输出、视觉、思考开关与 `off: null` 档位、单模型重新匹配）、高级设置的请求头/compat 清空与探测；以及编辑页的预填、密钥不回显、未修改请求头不提交、`compat: null` 清除、已移除模型写入 `ignoredModels`、地址 `#` 去除、陈旧结果丢弃与无死键字典等回归点。语法与隔离测试不能代替 DSH 中的真实设置页、真实端点与 IM 调用验证。
 
-当前为 `0.1.0` 发布候选；Node 24.9+（与 DSH 宿主 `engines.node` 一致），兼容声明为 DSH `>=0.2.2-rc.1 <0.3.0-0`，pi-ai 常量按 `0.2.2-rc.3` 核对，其他版本需复测。保持 `private: true`，不执行 npm 上传。
+当前为 `0.1.0` 发布候选；Node `^24.22.3 || >=26.13.1`（与 DSH 宿主 `engines.node` 一致），兼容声明为 DSH `^0.3.0-rc.4`，pi-ai 常量按 `0.3.0-rc.4` 核对，其他版本需复测。保持 `private: true`，不执行 npm 上传。
 
 - [设计说明](<docs/api-provider-manager-design.md>)
 - [维护与提交约定](<CONTRIBUTING.md>)
